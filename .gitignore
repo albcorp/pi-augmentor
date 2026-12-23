@@ -1,5 +1,13 @@
-node_modules/
-dist/
-*.tgz
-.DS_Store
-.pi-init.md
+#
+# ~/.gitignore
+#
+#   - Repository specific list of patterns that git(1) should ignore
+#
+
+#
+# Ignore Agent prompt scratch files
+/.scratch
+
+#
+# Ignore Agent NPM folder
+/.pi/npm

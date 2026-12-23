@@ -1,12 +1,17 @@
-# Pi Package Template — Agent Context
+# Pi Augmentor — Agent Instructions
 
 ## Project Overview
 
-This is a **pi package template** — a starter kit for building [pi](https://pi.dev) packages. Packages bundle extensions, skills, prompt templates, and themes, and are distributed via npm or git.
+This is a **pi package template** — a starter kit for building
+[pi](https://pi.dev) packages. Packages bundle extensions, skills, prompt
+templates, and themes, and are distributed via npm or git.
 
-Users fork this template to create their own pi packages. The sample code demonstrates all four resource types and should be replaced with real functionality.
+Users fork this template to create their own pi packages. The sample code
+demonstrates all four resource types and should be replaced with real
+functionality.
 
-**Tech Stack:** TypeScript (no build step — pi loads `.ts` directly via jiti), typebox for schemas, biome for lint/format.
+**Tech Stack:** TypeScript (no build step — pi loads `.ts` directly via jiti),
+typebox for schemas, biome for lint/format.
 
 ### Structure
 
@@ -23,22 +28,14 @@ tsconfig.json          # Type checking only (noEmit)
 ### Key Constraints
 
 - **No build step** — pi loads `.ts` via jiti. Never add a build/compile step.
-- **Peer dependencies** — `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`, `@earendil-works/pi-agent-core`, `typebox` are provided by pi at runtime. List them as `peerDependencies` with `"*"` range. Do not bundle them.
+- **Peer dependencies** — `@earendil-works/pi-ai`,
+  `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`,
+  `@earendil-works/pi-agent-core`, `typebox` are provided by pi at
+  runtime. List them as `peerDependencies` with `"*"` range. Do not bundle
+  them.
 - **2-space indentation** — Enforced by biome.
-- **Themes require all 51 color tokens** — See `themes/template.json` for the full list.
-
----
-
-## Git and PR Conventions
-
-- **Conventional commits** — `feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `refactor:` prefixes. Releases are automated via release-please.
-- **Rebase merges only** — The repo does not allow squash or merge commits. Always use:
-  ```bash
-  gh pr merge <number> --rebase
-  ```
-- **Release PRs** — release-please automatically opens a Release PR when conventional commits land on `main`. Review the changelog, then merge it with `--rebase` to trigger `npm publish`.
-
----
+- **Themes require all 51 color tokens** — See `themes/template.json` for the
+  full list.
 
 ## Development Commands
 
@@ -66,11 +63,14 @@ pi -ne -e . --no-session -p "Call the hello tool with name Alice. You MUST use t
 pi -ne -e . --no-session -p "List the tools you have available."
 ```
 
-**Important:** Always use `-ne` (no-extensions) with `-e .` to avoid interference from globally installed extensions (like pi-mcp-adapter). Only the package being tested will load.
+**Important:** Always use `-ne` (no-extensions) with `-e .` to avoid
+interference from globally installed extensions (like pi-mcp-adapter). Only
+the package being tested will load.
 
 #### 2. Interactive mode — test slash commands and TUI
 
-Full interactive session. Use this to test `/commands`, keyboard shortcuts, and extension UI (select, confirm, input dialogs).
+Full interactive session. Use this to test `/commands`, keyboard shortcuts,
+and extension UI (select, confirm, input dialogs).
 
 ```bash
 # Start interactive session with only this package loaded
@@ -80,7 +80,11 @@ pi -ne -e . --no-session
 
 #### 2b. Automated TUI testing with pilotty
 
-For automated verification of TUI components (SelectList, overlays, custom editors, etc.), use the `pi-test` skill. It guides you through testing with [pilotty](https://github.com/msmps/pilotty) — a PTY-based terminal automation tool that spawns pi, captures screen snapshots, and sends keyboard input programmatically.
+For automated verification of TUI components (SelectList, overlays, custom
+editors, etc.), use the `pi-test` skill. It guides you through testing with
+[pilotty](https://github.com/msmps/pilotty) — a PTY-based terminal automation
+tool that spawns pi, captures screen snapshots, and sends keyboard input
+programmatically.
 
 **Prerequisites:** `npm install -g pilotty` (macOS/Linux only)
 
@@ -93,11 +97,16 @@ pilotty key -s tui-test Enter
 pilotty snapshot -s tui-test --format text
 ```
 
-See `.agents/skills/pi-test/` for the full skill, and `.agents/skills/pi-test/references/TEST_PATTERNS.md` for ready-to-use test scripts covering SelectList, overlay, settings, editor, widget, and BorderedLoader patterns.
+See `.agents/skills/pi-test/` for the full skill, and
+`.agents/skills/pi-test/references/TEST_PATTERNS.md` for ready-to-use test
+scripts covering SelectList, overlay, settings, editor, widget, and
+BorderedLoader patterns.
 
 #### 3. RPC mode — programmatic testing from another pi session
 
-Spawns a child pi process you can control via stdin/stdout JSON protocol. Best for automated testing and closing the agentic loop — the parent agent can send prompts, read tool results, and verify behavior.
+Spawns a child pi process you can control via stdin/stdout JSON protocol. Best
+for automated testing and closing the agentic loop — the parent agent can send
+prompts, read tool results, and verify behavior.
 
 ```javascript
 // Spawn a child pi instance for testing
@@ -131,7 +140,9 @@ setTimeout(() => {
 }, 3000);
 ```
 
-**Extension UI in RPC mode:** If your extension uses `ctx.ui.select()`, `ctx.ui.confirm()`, or `ctx.ui.input()`, RPC mode sends `extension_ui_request` events on stdout. You must respond with `extension_ui_response` on stdin:
+**Extension UI in RPC mode:** If your extension uses `ctx.ui.select()`,
+`ctx.ui.confirm()`, or `ctx.ui.input()`, RPC mode sends `extension_ui_request`
+events on stdout. You must respond with `extension_ui_response` on stdin:
 
 ```javascript
 // Handling a confirm dialog from the extension
@@ -159,11 +170,13 @@ Follow this iterative loop when developing the package:
 ### Step 1: Understand the Requirement
 
 Clarify what the user needs:
+
 - A new tool? command? event handler? skill? prompt template? theme?
 - What should it do?
 - Are there runtime dependencies (npm packages)?
 
 Read the relevant pi docs before implementing:
+
 - Extensions: `~/.local/share/npm/lib/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`
 - Skills: `~/.local/share/npm/lib/node_modules/@earendil-works/pi-coding-agent/docs/skills.md`
 - Themes: `~/.local/share/npm/lib/node_modules/@earendil-works/pi-coding-agent/docs/themes.md`
@@ -202,7 +215,8 @@ description: What this template does
 Template content here.
 ```
 
-**Theme** (`themes/name.json`): Must include all 51 color tokens. Copy `themes/template.json` as a starting point.
+**Theme** (`themes/name.json`): Must include all 51 color tokens. Copy
+`themes/template.json` as a starting point.
 
 ### Step 3: Verify
 
@@ -213,6 +227,7 @@ npm run typecheck && npm run lint
 ```
 
 If either fails, fix the issues before proceeding. Common fixes:
+
 - Type errors: add missing types, fix imports
 - Lint errors: run `npm run lint:fix`
 
@@ -232,13 +247,16 @@ pi -ne -e . --no-session
 # Then type: /<command_name>
 ```
 
-**For TUI components** (automated with pilotty):
-Use the `pi-test` skill — it provides step-by-step guidance and ready-to-use test scripts for interactive TUI verification.
+**For TUI components** (automated with pilotty): Use the `pi-test` skill — it
+provides step-by-step guidance and ready-to-use test scripts for interactive
+TUI verification.
 
-**For programmatic end-to-end testing** (RPC mode):
-Spawn a child `pi --mode rpc` process and verify tool results via the JSONL event stream. See the "Testing the Package with pi" section above for the full pattern.
+**For programmatic end-to-end testing** (RPC mode): Spawn a child `pi --mode
+rpc` process and verify tool results via the JSONL event stream. See the
+"Testing the Package with pi" section above for the full pattern.
 
 **After any test**, verify:
+
 - Extension loads without errors
 - Tools return correct results
 - Commands respond as expected
@@ -260,8 +278,6 @@ refactor: simplify X
 
 Repeat steps 1-5 for each feature or fix. Keep commits small and focused.
 
----
-
 ## Release Flow
 
 Releases are fully automated via CI/CD:
@@ -272,13 +288,17 @@ Releases are fully automated via CI/CD:
 
 Users update with: `pi update`
 
----
-
 ## Common Pitfalls
 
-- **Forgetting `typebox` schemas** — Tool parameters must use `Type.Object()` from `typebox`, not raw TypeScript types
-- **Importing from wrong package** — Use `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"` (type import)
-- **Missing `export default function`** — Extensions must export a default factory function
-- **Adding runtime deps as devDependencies** — Runtime npm packages go in `dependencies`, not `devDependencies`
-- **Incomplete themes** — Pi requires all 51 color tokens; partial themes cause errors
-- **Pinning peer deps** — Peer dependencies must use `"*"` range, not `"^0.70.0"` etc.
+- **Forgetting `typebox` schemas** — Tool parameters must use `Type.Object()`
+  from `typebox`, not raw TypeScript types
+- **Importing from wrong package** — Use `import type { ExtensionAPI } from
+  "@earendil-works/pi-coding-agent"` (type import)
+- **Missing `export default function`** — Extensions must export a default
+  factory function
+- **Adding runtime deps as devDependencies** — Runtime npm packages go in
+  `dependencies`, not `devDependencies`
+- **Incomplete themes** — Pi requires all 51 color tokens; partial themes
+  cause errors
+- **Pinning peer deps** — Peer dependencies must use `"*"` range, not
+  `"^0.70.0"` etc.
