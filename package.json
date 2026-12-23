@@ -1,19 +1,15 @@
 {
-  "name": "pi-package-template",
-  "version": "1.2.0",
-  "description": "A minimal starter template for building pi packages",
+  "name": "pi-augmentor",
+  "version": "0.0.1",
+  "description": "LLM integration for Robant via Pi coding agent",
   "type": "module",
   "license": "MIT",
-  "author": "S1M0N38",
+  "author": "albcorp",
   "repository": {
     "type": "git",
-    "url": "https://github.com/S1M0N38/pi-package-template"
+    "url": "https://github.com/albcorp/pi-augmentor"
   },
-  "keywords": [
-    "pi-package",
-    "pi",
-    "pi-coding-agent"
-  ],
+  "keywords": ["pi-package", "pi", "pi-coding-agent"],
   "files": [
     "extensions",
     "skills",
@@ -35,18 +31,10 @@
     "typecheck": "tsc --noEmit"
   },
   "pi": {
-    "extensions": [
-      "./extensions"
-    ],
-    "skills": [
-      "./skills"
-    ],
-    "prompts": [
-      "./prompts"
-    ],
-    "themes": [
-      "./themes"
-    ]
+    "extensions": ["./extensions"],
+    "skills": ["./skills"],
+    "prompts": ["./prompts"],
+    "themes": ["./themes"]
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "*",
