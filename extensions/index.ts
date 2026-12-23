@@ -35,6 +35,14 @@ const STACK_ENTRY_TYPE = "augmentor-stack";
 const METADATA_FILE = "METADATA.yml";
 
 /**
+ * Custom instructions for the branch summary generated when `/leave`
+ * unwinds with `/tree`. Appended to pi's default summarization prompt
+ * (replaceInstructions is not set), so this only frames what to capture:
+ * the summary travels up to the parent project's conversation.
+ */
+const LEAVE_SUMMARY_INSTRUCTIONS = `Summarize this project branch for the parent project conversation: what was achieved, decisions made, blockers and their urgency (urgent vs important), and open questions. Write it so work can resume from the parent level without the details.`;
+
+/**
  * One level of the depth-first search.
  */
 interface StackEntry {
@@ -199,9 +207,10 @@ async function enter(dir: string | undefined, ctx: ExtensionCommandContext): Pro
 /**
  * Backs out one level of the depth-first search.
  *
- * Pops the top of the DFS stack and flags its leaf id as the pending
- * unwind target, which the `session_before_tree` guard whitelists so the
- * subsequent `/tree` navigation back to that entry is allowed.
+ * Pops the top of the DFS stack, flags its leaf id as the pending unwind
+ * target (whitelisted by the `session_before_tree` guard), and navigates
+ * `/tree` back to that entry with a branch summary, so what was
+ * achieved in the left project travels up to the parent conversation.
  *
  * @param ctx - Command context, used for session state and notifications.
  */
@@ -213,7 +222,19 @@ async function leave(ctx: ExtensionCommandContext): Promise<void> {
   }
   dirStack.pop();
   pendingUnwind = top.leafId;
-  // TODO: trigger /tree navigation to pendingUnwind to unwind the context.
+  if (top.leafId) {
+    // Unwind with /tree to the bookmark recorded at /enter time. The
+    // session_before_tree guard whitelists pendingUnwind, and the summary
+    // of this branch is attached to the parent project's conversation.
+    const result = await ctx.navigateTree(top.leafId, {
+      summarize: true,
+      customInstructions: LEAVE_SUMMARY_INSTRUCTIONS,
+      label: `left ${top.dir}`,
+    });
+    if (result.cancelled) {
+      ctx.ui.notify(`Unwind to ${top.leafId} was cancelled`, "warning");
+    }
+  }
   ctx.ui.notify(`Left ${top.dir} (depth ${dirStack.length})`, "info");
 }
 
