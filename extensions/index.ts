@@ -16,6 +16,7 @@
  * keeping the active branch consistent with the stack.
  */
 
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type {
   ExtensionAPI,
@@ -25,6 +26,13 @@ import type {
 
 /** Custom entry type used to persist the DFS stack in the session file. */
 const STACK_ENTRY_TYPE = "augmentor-stack";
+
+/**
+ * Marker file that marks a directory as a project. A directory containing
+ * this file is enterable with `/enter`; the topmost folder of a managed
+ * repository (a forest of projects) intentionally does not contain it.
+ */
+const METADATA_FILE = "METADATA.yml";
 
 /**
  * One level of the depth-first search.
@@ -116,19 +124,76 @@ function isWithinTopEntry(targetId: string, ctx: ExtensionContext): boolean {
 }
 
 /**
+ * Returns true if `file` exists.
+ *
+ * @param file - Absolute path to check.
+ */
+async function fileExists(file: string): Promise<boolean> {
+  try {
+    await fs.access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Lists the immediate subdirectories of `dir` that contain a METADATA_FILE,
+ * i.e. the sub-projects that `/enter` can descend into. Children of a
+ * project are always immediate — no recursive search.
+ *
+ * @param dir - Directory whose immediate subdirectories are checked.
+ * @returns Sorted absolute paths of the marked subdirectories.
+ */
+async function enterableSubdirs(dir: string): Promise<string[]> {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const marked = await Promise.all(
+    entries
+      .filter((e) => e.isDirectory())
+      .map(async (e) => {
+        const sub = path.join(dir, e.name);
+        return (await fileExists(path.join(sub, METADATA_FILE))) ? sub : null;
+      }),
+  );
+  return marked.filter((s): s is string => s !== null).sort((a, b) => a.localeCompare(b));
+}
+
+/**
  * Descends one level in the depth-first search.
  *
- * Pushes `{ dir, leafId }` onto the DFS stack and persists it. The leaf id
- * captured here is the unwind target for the matching `/leave`.
+ * With an empty stack, `dir` is the forest root and need not be marked;
+ * otherwise it must be a project (contains METADATA_FILE). Interactively
+ * offers the marked subdirectories and pushes the chosen one as
+ * `{ dir, leafId }` onto the DFS stack. The leaf id captured here is the
+ * unwind target for the matching `/leave`. Cancelling the selection or
+ * finding no sub-projects leaves the stack untouched.
  *
  * @param dir - Directory to enter. Defaults to the current context directory.
  * @param ctx - Command context, used for session state, notifications and UI.
  */
 async function enter(dir: string | undefined, ctx: ExtensionCommandContext): Promise<void> {
   const target = path.resolve(dir ?? currentDir());
-  dirStack.push({ dir: target, leafId: ctx.sessionManager.getLeafId() });
-  // TODO: interactive SelectList of target's entries; read chosen files into context.
-  ctx.ui.notify(`Entered ${target} (depth ${dirStack.length})`, "info");
+  // With an empty stack, `target` is the forest root of a managed
+  // repository, which intentionally has no METADATA_FILE. Once inside a
+  // project, the target must be a project directory.
+  if (dirStack.length > 0 && !(await fileExists(path.join(target, METADATA_FILE)))) {
+    ctx.ui.notify(`${target} has no ${METADATA_FILE} — not a project directory`, "warning");
+    return;
+  }
+  const choices = await enterableSubdirs(target);
+  if (choices.length === 0) {
+    ctx.ui.notify(`No sub-projects (directories with ${METADATA_FILE}) under ${target}`, "info");
+    return;
+  }
+  const picked = await ctx.ui.select(
+    `Enter which sub-project under ${target}?`,
+    choices.map((c) => path.relative(target, c)),
+  );
+  if (!picked) return; // cancelled — stack unchanged
+  const chosen = path.join(target, picked);
+  dirStack.push({ dir: chosen, leafId: ctx.sessionManager.getLeafId() });
+  // TODO: read the chosen project's files into context.
+  ctx.ui.notify(`Entered ${chosen} (depth ${dirStack.length})`, "info");
 }
 
 /**
