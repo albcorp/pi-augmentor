@@ -9,12 +9,13 @@
     "type": "git",
     "url": "https://github.com/albcorp/pi-augmentor"
   },
-  "keywords": ["pi-package", "pi", "pi-coding-agent"],
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-coding-agent"
+  ],
   "files": [
     "extensions",
-    "skills",
-    "prompts",
-    "themes",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -31,10 +32,9 @@
     "typecheck": "tsc --noEmit"
   },
   "pi": {
-    "extensions": ["./extensions"],
-    "skills": ["./skills"],
-    "prompts": ["./prompts"],
-    "themes": ["./themes"]
+    "extensions": [
+      "./extensions"
+    ]
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "*",

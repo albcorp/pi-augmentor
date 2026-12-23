@@ -11,3 +11,7 @@
 #
 # Ignore Agent NPM folder
 /.pi/npm
+
+#
+# Ignore NPM modules
+/node_modules
