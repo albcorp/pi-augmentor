@@ -1,98 +1,89 @@
 /**
- * Pi Package Template — Sample Extension
+ * Pi Augmentor — MVP extension.
  *
- * This extension demonstrates the core extension capabilities:
- *   1. Custom tool (callable by the LLM)
- *   2. Slash command with TUI (callable by the user)
- *   3. Event handler (reacts to session lifecycle)
+ * Provides two slash commands that perform an interactive depth-first
+ * search of a project directory structure:
  *
- * Remove or replace these with your own functionality.
+ *   /enter  — descend into a directory, reading selected files so the
+ *             agent gains the context of that directory.
+ *   /leave  — back out of the depth-first search, unwound with /tree.
  */
 
-import { DynamicBorder, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Container, type SelectItem, SelectList, Text } from "@earendil-works/pi-tui";
-import { Type } from "typebox";
+import * as path from "node:path";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+
+/**
+ * The depth-first search stack. Each entry is the absolute path of a
+ * directory entered with `/enter`. The top of the stack is the current
+ * context directory.
+ */
+const dirStack: string[] = [];
+
+/**
+ * Returns the directory currently at the top of the DFS stack, i.e. the
+ * directory whose files have most recently been read into context.
+ *
+ * @returns The current context directory, or the process working directory
+ *   if `/enter` has never been run.
+ */
+function currentDir(): string {
+  return dirStack.length > 0 ? dirStack[dirStack.length - 1] : process.cwd();
+}
+
+/**
+ * Descends one level in the depth-first search.
+ *
+ * Pushes `dir` onto the DFS stack and (in the full implementation) opens an
+ * interactive selection of the directory's files, reading the chosen files so
+ * the agent is supplied with the context of the directory.
+ *
+ * @param dir - Directory to enter. Defaults to the current context directory.
+ * @param ctx - Command context, used for notifications and UI.
+ */
+async function enter(dir: string | undefined, ctx: ExtensionCommandContext): Promise<void> {
+  const target = path.resolve(dir ?? currentDir());
+  dirStack.push(target);
+  // TODO: interactive SelectList of target's entries; read chosen files into context.
+  ctx.ui.notify(`Entered ${target} (depth ${dirStack.length})`, "info");
+}
+
+/**
+ * Backs out one level of the depth-first search.
+ *
+ * Pops the top of the DFS stack and (in the full implementation) runs `/tree`
+ * to unwind the context of the directory being left.
+ *
+ * @param ctx - Command context, used for notifications and UI.
+ */
+async function leave(ctx: ExtensionCommandContext): Promise<void> {
+  if (dirStack.length === 0) {
+    ctx.ui.notify("Not inside an /enter — the DFS stack is empty", "warning");
+    return;
+  }
+  const left = dirStack.pop();
+  // TODO: run /tree to unwind the context of `left`.
+  ctx.ui.notify(`Left ${left} (depth ${dirStack.length})`, "info");
+}
 
 export default function (pi: ExtensionAPI) {
-  // ── 1. Custom tool ────────────────────────────────────────────────
-  // The LLM can call this tool when the user asks it to greet someone.
-  pi.registerTool({
-    name: "hello",
-    label: "Hello",
-    description: "Greet someone by name. Returns a friendly greeting.",
-    parameters: Type.Object({
-      name: Type.String({ description: "Name to greet" }),
-    }),
-    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
-      return {
-        content: [{ type: "text", text: `Hello, ${params.name}! 👋` }],
-        details: { greeted: params.name },
-      };
-    },
-  });
-
-  // ── 2a. Slash command ──────────────────────────────────────────────
-  // The user can type /hello to trigger this command.
-  pi.registerCommand("hello", {
-    description: "Say hello from the template package",
+  /**
+   * `/enter [dir]` — descend into `dir` (default: current context directory)
+   * and read selected files into the agent's context.
+   */
+  pi.registerCommand("enter", {
+    description: "Enter a directory in the depth-first search and read selected files into context",
     handler: async (args, ctx) => {
-      const name = args?.trim() || "world";
-      ctx.ui.notify(`Hello, ${name}! 👋`, "info");
+      await enter(args?.trim() || undefined, ctx);
     },
   });
 
-  // ── 2b. Slash command with TUI ─────────────────────────────────────
-  // The user can type /pick to open an interactive selection dialog.
-  pi.registerCommand("pick", {
-    description: "Pick an item from a selection dialog",
+  /**
+   * `/leave` — back out of the depth-first search, unwinding context with /tree.
+   */
+  pi.registerCommand("leave", {
+    description: "Leave the current directory, unwinding context with /tree",
     handler: async (_args, ctx) => {
-      const items: SelectItem[] = [
-        { value: "alpha", label: "Option A", description: "First option" },
-        { value: "beta", label: "Option B", description: "Second option" },
-        { value: "gamma", label: "Option C", description: "Third option" },
-      ];
-
-      const result = await ctx.ui.custom<string | null>((tui, theme, _kb, done) => {
-        const container = new Container();
-
-        container.addChild(new DynamicBorder((s: string) => theme.fg("accent", s)));
-        container.addChild(new Text(theme.fg("accent", theme.bold("Pick an Option")), 1, 0));
-
-        const selectList = new SelectList(items, Math.min(items.length, 10), {
-          selectedPrefix: (t) => theme.fg("accent", t),
-          selectedText: (t) => theme.fg("accent", t),
-          description: (t) => theme.fg("muted", t),
-          scrollInfo: (t) => theme.fg("dim", t),
-          noMatch: (t) => theme.fg("warning", t),
-        });
-        selectList.onSelect = (item) => done(item.value);
-        selectList.onCancel = () => done(null);
-        container.addChild(selectList);
-
-        container.addChild(
-          new Text(theme.fg("dim", "↑↓ navigate • enter select • esc cancel"), 1, 0),
-        );
-        container.addChild(new DynamicBorder((s: string) => theme.fg("accent", s)));
-
-        return {
-          render: (w) => container.render(w),
-          invalidate: () => container.invalidate(),
-          handleInput: (data) => {
-            selectList.handleInput(data);
-            tui.requestRender();
-          },
-        };
-      });
-
-      if (result) {
-        ctx.ui.notify(`Selected: ${result}`, "info");
-      }
+      await leave(ctx);
     },
-  });
-
-  // ── 3. Event handler ──────────────────────────────────────────────
-  // Fires when a session starts (startup, reload, new, resume, fork).
-  pi.on("session_start", async (_event, ctx) => {
-    ctx.ui.notify("📦 Template package loaded!", "info");
   });
 }
